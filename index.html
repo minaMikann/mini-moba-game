@@ -1,16 +1,117 @@
 <!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Mini MOBA</title>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Mini MOBA - Three Lanes</title>
 <style>
-*{box-sizing:border-box;touch-action:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#193847;color:white;font-family:system-ui}canvas{width:100vw;height:100dvh;display:block}#hud{position:fixed;inset:0;pointer-events:none}#top{text-align:center;padding:10px;text-shadow:0 2px 4px #000}#help{text-align:center;font-size:12px}#hp{position:absolute;top:65px;left:12px}#stick{position:absolute;left:20px;bottom:25px;width:130px;height:130px;border:2px solid #ddd;border-radius:50%;background:#ffffff22;pointer-events:auto}#nub{position:absolute;left:39px;top:39px;width:48px;height:48px;border-radius:50%;background:#ddd;border:2px solid white}#buttons{position:absolute;right:15px;bottom:22px;display:grid;grid-template-columns:repeat(2,68px);gap:10px;pointer-events:auto}button{width:68px;height:68px;border-radius:50%;background:#24557d;color:white;border:2px solid white;font-weight:bold;font-size:12px}
-</style></head><body><canvas id="g"></canvas><div id="hud"><div id="top">MINI MOBA　撃破数: <span id="score">0</span></div><div id="help">左で移動・右で攻撃</div><div id="hp">HP <span id="health">100</span></div><div id="stick"><div id="nub"></div></div><div id="buttons"><button id="atk">通常攻撃</button><button id="skill">スキル</button><button id="heal">回復</button><button id="ult">必殺技</button></div></div>
+*{box-sizing:border-box;touch-action:none}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#142b2d;color:#fff;font-family:system-ui,sans-serif}
+canvas{display:block;width:100vw;height:100dvh}
+#hud{position:fixed;inset:0;pointer-events:none}
+#top{position:absolute;top:env(safe-area-inset-top,5px);left:0;right:0;text-align:center;font-weight:800;text-shadow:0 2px 4px #000;padding:7px;font-size:14px}
+#help{position:absolute;top:35px;left:0;right:0;text-align:center;font-size:11px;text-shadow:0 1px 3px #000}
+#status{position:absolute;left:12px;top:58px;font-size:12px;text-shadow:0 1px 3px #000}
+#stick{position:absolute;left:18px;bottom:22px;width:126px;height:126px;border:2px solid #ffffff99;border-radius:50%;background:#ffffff20;pointer-events:auto}
+#nub{position:absolute;left:37px;top:37px;width:48px;height:48px;border-radius:50%;background:#dceeffcc;border:2px solid white}
+#buttons{position:absolute;right:12px;bottom:18px;display:grid;grid-template-columns:repeat(2,64px);gap:9px;pointer-events:auto}
+button{width:64px;height:64px;border-radius:50%;border:2px solid #fff;background:#234f78;color:white;font-size:11px;font-weight:800;box-shadow:0 2px 8px #0008}
+button:active{background:#4b9bd2}
+#maplabel{position:absolute;right:10px;top:58px;font-size:10px;text-shadow:0 1px 3px #000;text-align:right}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div id="top">THREE-LANE MOBA　撃破 <span id="score">0</span></div>
+ <div id="help">左スティック：移動　右ボタン：攻撃・スキル</div>
+ <div id="status">HP <span id="hp">100</span>　レベル <span id="lv">1</span></div>
+ <div id="maplabel">上：敵本陣　／　下：味方本陣<br>各レーンにタワー3基</div>
+ <div id="stick"><div id="nub"></div></div>
+ <div id="buttons"><button id="attack">通常攻撃</button><button id="skill">スキル</button><button id="heal">回復</button><button id="ult">必殺技</button></div>
+</div>
 <script>
-(()=>{const c=document.getElementById('g'),x=c.getContext('2d');let w,h,d=1,p={x:0,y:0,hp:100},es=[],mv={x:0,y:0},score=0,last=0,fx=0;
-function size(){d=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;c.width=w*d;c.height=h*d;x.setTransform(d,0,0,d,0,0);p.x=w/2;p.y=h*.5}
-function spawn(){es=[];for(let i=0;i<5;i++)es.push({x:w*(.15+i*.17),y:h*(.18+i%2*.1),hp:2})}
-function circ(a,b,r,col){x.fillStyle=col;x.beginPath();x.arc(a,b,r,0,7);x.fill()}
-function draw(){x.fillStyle='#193847';x.fillRect(0,0,w,h);x.fillStyle='#28543f';x.fillRect(w*.07,h*.1,w*.86,h*.8);x.fillStyle='#b3a16b';x.fillRect(w*.43,h*.1,w*.14,h*.8);circ(w/2,h*.84,29,'#3989d5');circ(w/2,h*.16,29,'#d45b54');es.forEach(e=>{circ(e.x,e.y,17,'#e45e58');x.fillStyle='#111';x.fillRect(e.x-13,e.y-25,26,4);x.fillStyle='#8df';x.fillRect(e.x-13,e.y-25,26*e.hp/2,4)});circ(p.x,p.y,19,'#54b9ff');circ(p.x,p.y,7,'white');if(fx){x.strokeStyle='#ffe18a';x.lineWidth=5;x.beginPath();x.arc(p.x,p.y,fx,0,7);x.stroke()}}
-function frame(t){let dt=Math.min((t-last)/16.67||1,2);last=t;p.x=Math.max(20,Math.min(w-20,p.x+mv.x*3.5*dt));p.y=Math.max(95,Math.min(h-140,p.y+mv.y*3.5*dt));es.forEach(e=>{let a=p.x-e.x,b=p.y-e.y,z=Math.hypot(a,b)||1;e.x+=a/z*.35*dt;e.y+=b/z*.35*dt;if(z<35)p.hp=Math.max(0,p.hp-.02*dt)});fx=Math.max(0,fx-1.5*dt);document.getElementById('health').textContent=Math.round(p.hp);draw();requestAnimationFrame(frame)}
-function hit(r,n){fx=r;let old=es.length;es.forEach(e=>{if(Math.hypot(e.x-p.x,e.y-p.y)<r)e.hp-=n});es=es.filter(e=>e.hp>0);score+=old-es.length;document.getElementById('score').textContent=score;while(es.length<5)es.push({x:Math.random()*w*.7+w*.15,y:h*(.15+Math.random()*.25),hp:2})}
-document.getElementById('atk').onclick=()=>hit(85,1);document.getElementById('skill').onclick=()=>hit(145,1);document.getElementById('ult').onclick=()=>hit(230,2);document.getElementById('heal').onclick=()=>p.hp=Math.min(100,p.hp+30);
-let s=document.getElementById('stick'),n=document.getElementById('nub'),active=false;function stick(e){let r=s.getBoundingClientRect(),a=e.clientX-r.left-r.width/2,b=e.clientY-r.top-r.height/2,z=Math.hypot(a,b),m=42;if(z>m){a=a/z*m;b=b/z*m}mv={x:a/m,y:b/m};n.style.transform=`translate(${a}px,${b}px)`}s.onpointerdown=e=>{active=true;s.setPointerCapture(e.pointerId);stick(e)};s.onpointermove=e=>{if(active)stick(e)};function stop(){active=false;mv={x:0,y:0};n.style.transform='translate(0,0)'}s.onpointerup=stop;s.onpointercancel=stop;addEventListener('resize',()=>{size();spawn()});size();spawn();requestAnimationFrame(frame)})();
-</script></body></html>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=0,H=0,D=1,last=0,score=0,level=1,move={x:0,y:0},flash=0;
+const player={x:0,y:0,hp:100,maxHp:100};
+let towers=[],minions=[],enemyHeroes=[];
+const lanes=[.19,.5,.81];
+function resize(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*D;canvas.height=H*D;ctx.setTransform(D,0,0,D,0,0);player.x=W*.5;player.y=H*.77;makeWorld()}
+function makeWorld(){
+ towers=[];
+ // Three towers per lane for each team, plus a nexus at each base.
+ lanes.forEach((x,lane)=>{
+   for(let i=0;i<3;i++){
+     towers.push({x:W*x,y:H*(.18+i*.105),team:'red',hp:5,max:5,lane});
+     towers.push({x:W*x,y:H*(.82-i*.105),team:'blue',hp:5,max:5,lane});
+   }
+ });
+ minions=[];
+ for(let lane=0;lane<3;lane++)for(let i=0;i<2;i++){
+   minions.push({x:W*lanes[lane],y:H*(.26+i*.025),team:'red',hp:2,lane});
+   minions.push({x:W*lanes[lane],y:H*(.74-i*.025),team:'blue',hp:2,lane});
+ }
+ enemyHeroes=[{x:W*.5,y:H*.28,hp:6,max:6},{x:W*.5,y:H*.35,hp:6,max:6}];
+}
+function circle(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+function towerDraw(t){
+ const col=t.team==='blue'?'#55b9ff':'#ff625d';
+ ctx.fillStyle='#152329';ctx.beginPath();ctx.arc(t.x,t.y,12,0,7);ctx.fill();
+ ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(t.x,t.y-12);ctx.lineTo(t.x+10,t.y+8);ctx.lineTo(t.x-10,t.y+8);ctx.closePath();ctx.fill();
+ ctx.fillStyle='#111';ctx.fillRect(t.x-11,t.y-18,22,3);ctx.fillStyle='#8df';ctx.fillRect(t.x-11,t.y-18,22*Math.max(0,t.hp/t.max),3);
+}
+function draw(){
+ ctx.fillStyle='#173c35';ctx.fillRect(0,0,W,H);
+ // forest/jungle zones
+ ctx.fillStyle='#204b39';ctx.fillRect(0,H*.13,W,H*.74);
+ // Three lanes and connecting jungle paths
+ lanes.forEach((lx,i)=>{
+   ctx.fillStyle='#b5a77a';ctx.fillRect(W*lx-W*.055,H*.12,W*.11,H*.76);
+   ctx.fillStyle='#d0c18d';ctx.fillRect(W*lx-W*.008,H*.12,W*.016,H*.76);
+ });
+ ctx.strokeStyle='#d8c99a';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(W*.19,H*.5);ctx.lineTo(W*.81,H*.5);ctx.stroke();
+ // base areas
+ ctx.fillStyle='#244b6d';ctx.fillRect(W*.27,H*.86,W*.46,H*.12);
+ ctx.fillStyle='#713b3a';ctx.fillRect(W*.27,H*.02,W*.46,H*.12);
+ // nexus crystals
+ circle(W*.5,H*.925,18,'#57c7ff');circle(W*.5,H*.075,18,'#ff706a');
+ ctx.strokeStyle='#c9f4ff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(W*.5,H*.9);ctx.lineTo(W*.5,H*.95);ctx.stroke();
+ towers.forEach(t=>towerDraw(t));
+ minions.forEach(m=>circle(m.x,m.y,6,m.team==='blue'?'#68c7ff':'#ff8278'));
+ enemyHeroes.forEach(e=>{circle(e.x,e.y,13,'#e85c59');ctx.fillStyle='#111';ctx.fillRect(e.x-12,e.y-19,24,3);ctx.fillStyle='#9f8';ctx.fillRect(e.x-12,e.y-19,24*e.hp/e.max,3)});
+ circle(player.x,player.y,16,'#49b8ff');circle(player.x,player.y,6,'#fff');
+ if(flash>0){ctx.strokeStyle='#ffe18a';ctx.lineWidth=4;ctx.beginPath();ctx.arc(player.x,player.y,flash,0,7);ctx.stroke()}
+}
+function nearestEnemy(r){
+ let target=null,dist=r;
+ [...enemyHeroes,...minions.filter(m=>m.team==='red'),...towers.filter(t=>t.team==='red')].forEach(o=>{let d=Math.hypot(o.x-player.x,o.y-player.y);if(d<dist){dist=d;target=o}});
+ return target;
+}
+function hit(r,damage){
+ flash=r;let target=nearestEnemy(r);
+ if(target){target.hp-=damage;if(target.hp<=0){score++;document.getElementById('score').textContent=score; if(enemyHeroes.includes(target)){enemyHeroes=enemyHeroes.filter(e=>e!==target);enemyHeroes.push({x:W*(.3+Math.random()*.4),y:H*.3,hp:6,max:6})}else if(minions.includes(target))minions=minions.filter(m=>m!==target);else if(towers.includes(target))towers=towers.filter(t=>t!==target)}}
+}
+function loop(t){
+ const dt=Math.min((t-last)/16.67||1,2);last=t;
+ player.x=Math.max(18,Math.min(W-18,player.x+move.x*3.2*dt));player.y=Math.max(85,Math.min(H-150,player.y+move.y*3.2*dt));
+ enemyHeroes.forEach(e=>{let dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy)||1;if(d>34){e.x+=dx/d*.25*dt;e.y+=dy/d*.25*dt}else player.hp=Math.max(0,player.hp-.025*dt)});
+ minions.forEach(m=>{m.y+= (m.team==='red'?1:-1)*.16*dt});
+ flash=Math.max(0,flash-1.3*dt);document.getElementById('hp').textContent=Math.round(player.hp);document.getElementById('lv').textContent=level;
+ draw();requestAnimationFrame(loop);
+}
+document.getElementById('attack').onclick=()=>hit(90,1);
+document.getElementById('skill').onclick=()=>hit(150,2);
+document.getElementById('ult').onclick=()=>hit(220,4);
+document.getElementById('heal').onclick=()=>{player.hp=Math.min(player.maxHp,player.hp+30)};
+const stick=document.getElementById('stick'),nub=document.getElementById('nub');let active=false;
+function setStick(e){const r=stick.getBoundingClientRect();let dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,len=Math.hypot(dx,dy),max=42;if(len>max){dx=dx/len*max;dy=dy/len*max}move={x:dx/max,y:dy/max};nub.style.transform=`translate(${dx}px,${dy}px)`}
+stick.addEventListener('pointerdown',e=>{active=true;stick.setPointerCapture(e.pointerId);setStick(e)});
+stick.addEventListener('pointermove',e=>{if(active)setStick(e)});
+function stop(){active=false;move={x:0,y:0};nub.style.transform='translate(0,0)'}
+stick.addEventListener('pointerup',stop);stick.addEventListener('pointercancel',stop);
+addEventListener('resize',resize);resize();requestAnimationFrame(loop);
+})();
+</script>
+</body></html>
